@@ -11,11 +11,13 @@
 class VinylMediaNewsletters
 {
     protected string $api_url;
+    protected string $api_key;
 
     public function __construct()
     {
         // TODO move API url to another domain
         $this->api_url = 'https://thebrag.com/wp-json/brag_observer_airship/v1';
+        $this->api_key = defined('BRAG_OBSERVER_API_KEY') && is_string(BRAG_OBSERVER_API_KEY) ? BRAG_OBSERVER_API_KEY : '';
 
         // shortcodes
         add_shortcode('vinyl_newsletter_subscribe', [ $this, 'shortcode_subscribe_form' ]);
@@ -83,6 +85,10 @@ class VinylMediaNewsletters
 
     public function ajax_subscribe_newsletter(): void {
         if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+            if ( $this->is_rate_limited( 'subscribe_observer|ip|' . $this->rate_limit_ip(), 20, 10 * MINUTE_IN_SECONDS ) ) {
+                wp_send_json_error( [ 'error' => [ 'message' => 'Too many attempts, please try again later.' ] ] );
+            }
+
             if ( isset( $_POST['formData'] ) ) {
                 parse_str( $_POST['formData'], $formData );
             } else {
@@ -93,6 +99,14 @@ class VinylMediaNewsletters
                 $current_user      = wp_get_current_user();
                 $formData['email'] = $current_user->user_email;
             endif;
+
+            $email = isset( $formData['email'] ) && is_string( $formData['email'] ) ? trim( $formData['email'] ) : '';
+            if ( ! is_email( $email ) ) {
+                wp_send_json_error( [ 'error' => [ 'message' => 'Please enter a valid email address.' ] ] );
+            }
+            if ( $this->is_rate_limited( 'subscribe_observer|email|' . strtolower( $email ), 5, HOUR_IN_SECONDS ) ) {
+                wp_send_json_error( [ 'error' => [ 'message' => 'Too many attempts, please try again later.' ] ] );
+            }
 
             if ( ! is_numeric( $formData['list'] ) ) {
                 error_log( 'Newsletter List _' . $formData['list'] . '_is not numeric' );
@@ -107,10 +121,11 @@ class VinylMediaNewsletters
                 [
                     'method'    => 'POST',
                     'body'      => [
-                        'email'  => $formData['email'],
+                        'email'  => $email,
                         'list'   => $formData['list'],
                         'source' => $formData['source'],
-                        'status' => 'subscribed'
+                        'status' => 'subscribed',
+                        'key'    => $this->api_key,
                     ],
                     'sslverify' => ! in_array( $_SERVER['REMOTE_ADDR'], [ '127.0.0.1', '::1' ] ),
                 ]
@@ -124,6 +139,31 @@ class VinylMediaNewsletters
             }
             wp_send_json_error( [ 'error' => [ 'message' => $responseJson->data->error->message ] ] );
         }
+    }
+
+    private function is_rate_limited( $bucket, $limit, $window ): bool {
+        $key  = 'vinyl_newsletters_rl_' . wp_hash( $bucket );
+        $now  = time();
+        $hits = get_transient( $key );
+        if ( ! is_array( $hits ) || ! isset( $hits['count'], $hits['expires'] ) || $hits['expires'] <= $now ) {
+            $hits = [ 'count' => 0, 'expires' => $now + $window ];
+        }
+        if ( $hits['count'] >= $limit ) {
+            return true;
+        }
+        $hits['count']++;
+        set_transient( $key, $hits, $hits['expires'] - $now );
+        return false;
+    }
+
+    // IPv6 clients are grouped by /64, since one host usually holds a whole /64.
+    private function rate_limit_ip(): string {
+        $ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : '';
+        $packed = @inet_pton( $ip );
+        if ( false !== $packed && 16 === strlen( $packed ) && substr( $packed, 0, 12 ) !== str_repeat( "\0", 10 ) . "\xff\xff" ) {
+            $ip = inet_ntop( substr( $packed, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
+        }
+        return $ip;
     }
 
     public function get_newsletter_topics($topic = NULL)
