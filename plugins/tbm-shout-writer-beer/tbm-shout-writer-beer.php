@@ -153,21 +153,7 @@ class TBM_Shout_Writer_Beer
       $total = isset($_POST['amount']) && $_POST['amount'] > 0 ? $_POST['amount'] : 5;
       $message = sanitize_textarea_field($_POST['message']);
 
-      // Create an invoice on TheBrag.media site
-      $curl_metadata = array(
-        'auth_key' => 'cacU1r_3wUpusw9cadltIratL8+glt*s',
-        'data' => array(
-          'author' => $author,
-          'article_url' => $article_url,
-          'total' => $total,
-          'message' => $message,
-        )
-      );
-
-      $invoice_id = $this->curl_post('https://thebrag.com/media/wp-json/api/v1/shout_writer_coffee', 'POST', $curl_metadata);
-
       $data_paypal = array(
-        'invoice' => $invoice_id,
         'cmd' => '_xclick',
         'business' => $paypal_config['business'],
         'item_name' => 'Shout ' . $author . ' a beer @ The Brag Media',
