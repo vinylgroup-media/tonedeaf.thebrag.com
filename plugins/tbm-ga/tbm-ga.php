@@ -77,17 +77,43 @@ add_action('rest_api_init', function () {
     ]);
 });
 
+/**
+ * Parse a from/to pair and clamp the span so a single request can't scan the whole archive.
+ * If the span is longer than $max_days, `from` is moved forward to `to - $max_days`.
+ *
+ * @return array{0:int,1:int}|null [from_ts, to_ts], or null if either date is invalid or from > to.
+ */
+function tbm_ga_clamp_range($from, $to, int $max_days = 31): ?array
+{
+    if (!is_scalar($from) || !is_scalar($to)) {
+        return null;
+    }
+    $from_ts = strtotime(trim((string) $from));
+    $to_ts = strtotime(trim((string) $to));
+    if ($from_ts === false || $to_ts === false || $from_ts > $to_ts) {
+        return null;
+    }
+    if ($to_ts - $from_ts > $max_days * DAY_IN_SECONDS) {
+        $from_ts = $to_ts - $max_days * DAY_IN_SECONDS;
+    }
+    return [$from_ts, $to_ts];
+}
+
 function tbm_ga_articles(): array
 {
     $return = [];
 
-    $from = isset($_GET['from']) ? date_i18n('c', strtotime(trim($_GET['from']))) : NULL;
-    $to = isset($_GET['to']) ? date_i18n('c', strtotime(trim($_GET['to']))) : NULL;
-
-    $query_author = isset($_GET['author']) ? trim($_GET['author']) : NULL;
-    if (is_null($from) || is_null($to)) {
+    if (!isset($_GET['from']) || !isset($_GET['to'])) {
         return $return;
     }
+    $range = tbm_ga_clamp_range($_GET['from'], $_GET['to'], 31);
+    if (is_null($range)) {
+        return $return;
+    }
+    $from = date_i18n('c', $range[0]);
+    $to = date_i18n('c', $range[1]);
+
+    $query_author = isset($_GET['author']) && is_scalar($_GET['author']) ? trim((string) $_GET['author']) : NULL;
 
     $args = [
         'date_query' => [
@@ -97,7 +123,9 @@ function tbm_ga_articles(): array
             ]
         ],
         'post_status' => 'publish',
-        'posts_per_page' => -1
+        // Hard ceiling; a 31-day window is well under this on Tone Deaf.
+        'posts_per_page' => 1000,
+        'no_found_rows' => true,
     ];
 
     $posts = new WP_Query($args);
@@ -165,11 +193,12 @@ function tbm_ga_articles_count($data): int|array
     if (!isset($_GET['from']) || !isset($_GET['to'])) {
         return $return;
     }
-    $range = tbm_ga_clamp_range($_GET['from'], $_GET['to']);
+    // Count-only query (ids, 1 row), so a longer window is cheap.
+    $range = tbm_ga_clamp_range($_GET['from'], $_GET['to'], 366);
     if (is_null($range)) {
         return $return;
     }
-    $from = date_i18n('Y-m-d', strtotime('-1 day', $range[0]));
+    $from = date_i18n('Y-m-d',strtotime('-1 day', $range[0]));
     $to = date_i18n('Y-m-d', strtotime('+1 day', $range[1]));
 
     $posts = new WP_Query([
