@@ -2119,9 +2119,14 @@ function ajax_tbm_set_cookie()
 
 function tbm_set_cookie($data)
 {
-    if (!empty($data) && isset($data['key']) && isset($data['value']) && isset($data['duration'])):
-        setcookie($data['key'], $data['value'], time() + (int)$data['duration'], '/', $_SERVER['HTTP_HOST']);
-    endif;
+    if (!isset($data['key'], $data['value'], $data['duration'])
+        || 'tbm_v' !== $data['key']
+        || !is_string($data['value'])
+        || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D', $data['value'])) {
+        return;
+    }
+    $duration = min(max((int)$data['duration'], 0), YEAR_IN_SECONDS);
+    setcookie($data['key'], $data['value'], time() + $duration, '/', $_SERVER['HTTP_HOST']);
 }
 
 function render_ad_tag($tag, $slot_no = 1)
