@@ -798,7 +798,7 @@ public function save_tastemaker_review(): void
         $topics = array_map('trim', explode(',', $topic));
         $keywords = implode('+', $topics);
 
-        $posts_per_page = isset($_GET['size']) ? (int)$_GET['size'] : 10;
+        $posts_per_page = isset($_GET['size']) ? min(max((int)$_GET['size'], 1), 50) : 10;
 
         $timezone = new DateTimeZone('Australia/Sydney');
 

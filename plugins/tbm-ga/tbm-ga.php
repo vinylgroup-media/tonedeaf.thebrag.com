@@ -77,7 +77,7 @@ add_action('rest_api_init', function () {
     ]);
 });
 
-function tbm_ga_articles(): array
+function tbm_ga_articles(): array|WP_Error
 {
     $return = [];
 
@@ -89,6 +89,20 @@ function tbm_ga_articles(): array
         return $return;
     }
 
+    // Limits: a full (leap) year per request, at most 5000 articles; responses are cached for 10 minutes.
+    $max_days = 366;
+    $max_articles = 5000;
+
+    if (strtotime($to) - strtotime($from) > $max_days * DAY_IN_SECONDS) {
+        return new WP_Error('ssm_ga_range_too_large', sprintf('The date range cannot be longer than %d days.', $max_days), ['status' => 400]);
+    }
+
+    $cache_key = 'ssm_ga_articles_' . md5(wp_json_encode([strtotime($from), strtotime($to), is_null($query_author) ? NULL : strtolower($query_author)]));
+    $cached = get_transient($cache_key);
+    if (false !== $cached) {
+        return $cached;
+    }
+
     $args = [
         'date_query' => [
             [
@@ -97,10 +111,14 @@ function tbm_ga_articles(): array
             ]
         ],
         'post_status' => 'publish',
-        'posts_per_page' => -1
+        'posts_per_page' => $max_articles
     ];
 
     $posts = new WP_Query($args);
+
+    if ($posts->found_posts > $max_articles) {
+        return new WP_Error('ssm_ga_too_many_articles', sprintf('More than %d articles in this date range, use a shorter range.', $max_articles), ['status' => 400]);
+    }
 
     global $post;
 
@@ -136,6 +154,7 @@ function tbm_ga_articles(): array
             ];
         }
     }
+    set_transient($cache_key, $return, 10 * MINUTE_IN_SECONDS);
     return $return;
 }
 
@@ -180,13 +199,12 @@ function tbm_ga_articles_count($data): int|array
         ],
         'post_type' => ['post', 'photo_gallery'],
         'post_status' => 'publish',
-        'posts_per_page' => -1
+        'fields' => 'ids',
+        'posts_per_page' => 1
     ]);
 
-    global $post;
-
-    if ($posts->have_posts()) {
-        return $posts->post_count;
+    if ($posts->found_posts > 0) {
+        return $posts->found_posts;
     }
 
     return $return;

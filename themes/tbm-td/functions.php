@@ -1198,10 +1198,11 @@ function ssm_number_of_posts_func($data)
             ],
             'post_type' => ['post', 'freeshit', 'issue', 'podcast', 'snaps'],
             'post_status' => 'publish',
-            'posts_per_page' => -1
+            'fields' => 'ids',
+            'posts_per_page' => 1
         ]
     );
-    return $posts->post_count;
+    return $posts->found_posts;
 }
 
 add_action('rest_api_init', function () {
@@ -1253,7 +1254,7 @@ function feed_limit_ppp($query)
 {
     if ($query->is_feed('rss2') && isset($_GET['size']) && '' != (int)$_GET['size']) {
         add_filter('option_posts_per_rss', function () {
-            return (int)$_GET['size'];
+            return min(max((int)$_GET['size'], 1), 50);
         });
     }
 }
