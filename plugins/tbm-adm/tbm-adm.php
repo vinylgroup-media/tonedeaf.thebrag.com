@@ -326,7 +326,7 @@ class TBMAds
                 $html .= 'googletag.pubads().setTargeting("pagepath", ["' . esc_js($pagepath) . '"]);';
             }
 
-            $html .= '</script>';
+            $html .= '});</script>';
       }
 
       return $html;
