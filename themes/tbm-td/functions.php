@@ -42,7 +42,7 @@ add_action('wp_enqueue_scripts', 'load_jquery_from_google_cdn');
 
 const ICONS_URL = 'https://images-r2-2.thebrag.com/common/icons/';
 const CDN_URL = 'https://cdn-r2-2.thebrag.com/td/';
-const BRAG_API_KEY = '3ce4efdd-a39c-4141-80f7-08a828500831';
+define('BRAG_API_KEY', defined('BRAG_OBSERVER_API_KEY') ? BRAG_OBSERVER_API_KEY : '');
 const IMAGES_R2_CDN_URL = 'https://images-r2-2.thebrag.com/';
 
 // Add default posts and comments RSS feed links to head.

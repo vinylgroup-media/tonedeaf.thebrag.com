@@ -31,7 +31,7 @@ class BragObserver
 
         $this->is_sandbox = in_array($_SERVER['REMOTE_ADDR'], ['127.0.0.1', '::1']);
 
-        $this->rest_api_key = '3ce4efdd-a39c-4141-80f7-08a828500831';
+        $this->rest_api_key = defined('BRAG_OBSERVER_API_KEY') ? BRAG_OBSERVER_API_KEY : '';
         if ($this->is_sandbox) {
             $this->api_url = 'https://the-brag.com/wp-json/brag_observer_airship/v1/';
         } else {

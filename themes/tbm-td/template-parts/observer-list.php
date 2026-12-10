@@ -20,7 +20,7 @@
   $resonseJson = json_decode($responseBody);
   $lists = $resonseJson->data; */
 
-  // Original source: https://thebrag.com/wp-json/brag_observer_airship/v1/get_topics/?key=3ce4efdd-a39c-4141-80f7-08a828500831&site=tonedeaf.thebrag.com
+  // Original source: https://thebrag.com/wp-json/brag_observer_airship/v1/get_topics/?site=tonedeaf.thebrag.com
   $responseJson = file_get_contents(__DIR__ . '/observer-lists.json');
   $resonse = json_decode($responseJson);
   $lists = $resonse->data;
