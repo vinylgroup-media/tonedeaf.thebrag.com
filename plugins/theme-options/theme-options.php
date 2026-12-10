@@ -271,6 +271,14 @@ function tbm_theme_options()
      * Save options
      */
 
+    if (! empty($_POST)) :
+        if (! current_user_can('edit_pages')) {
+            wp_die(esc_html__('Sorry, you are not allowed to access this page.'));
+        }
+
+        check_admin_referer('tbm_theme_options_save', 'theme_options_nonce');
+    endif;
+
     if (isset($_POST['force_most_viewed'])) :
         $force_most_viewed = absint($_POST['force_most_viewed']);
         if ($force_most_viewed > 0) :
@@ -302,6 +310,7 @@ function tbm_theme_options()
     </style>
     <h1>Theme Options - Main site</h1>
     <form method="post" class="form">
+        <?php wp_nonce_field('tbm_theme_options_save', 'theme_options_nonce'); ?>
         <div class="row">
             <!-- <div class="col-md-6">
                 <div class="row">
@@ -474,6 +483,14 @@ function tbm_theme_options_country()
     /*
      * Save options
      */
+    if (! empty($_POST)) :
+        if (! current_user_can('edit_pages')) {
+            wp_die(esc_html__('Sorry, you are not allowed to access this page.'));
+        }
+
+        check_admin_referer('tbm_theme_options_save', 'theme_options_nonce');
+    endif;
+
     if (isset($_POST) && count($_POST) > 0) :
         foreach ($_POST as $key => $value) :
             if (strpos($key, 'tbm_') !== false) :
@@ -495,6 +512,7 @@ function tbm_theme_options_country()
     </style>
     <h1>Theme Options - Country site</h1>
     <form method="post" class="form">
+        <?php wp_nonce_field('tbm_theme_options_save', 'theme_options_nonce'); ?>
         <div class="row">
             <div class="col-md-12">
                 <div class="row">
