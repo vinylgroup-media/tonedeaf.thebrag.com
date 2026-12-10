@@ -271,7 +271,16 @@ function tbm_theme_options()
      * Save options
      */
 
-    if (isset($_POST['force_most_viewed'])) :
+    $tbm_can_save = false;
+    if (!empty($_POST)) :
+        if (!current_user_can('edit_pages')) :
+            wp_die(esc_html__('You do not have permission to do this.'), '', array('response' => 403));
+        endif;
+        check_admin_referer('tbm_theme_options_save', 'tbm_theme_options_nonce');
+        $tbm_can_save = true;
+    endif;
+
+    if ($tbm_can_save && isset($_POST['force_most_viewed'])) :
         $force_most_viewed = absint($_POST['force_most_viewed']);
         if ($force_most_viewed > 0) :
             update_option('force_most_viewed', absint($_POST['force_most_viewed']));
@@ -281,10 +290,10 @@ function tbm_theme_options()
         endif;
     endif; // force_most_viewed
 
-    if (isset($_POST) && count($_POST) > 0) :
+    if ($tbm_can_save) :
         foreach ($_POST as $key => $value) :
-            if (strpos($key, 'tbm_') !== false) :
-                update_option($key, sanitize_text_field($value));
+            if ($key !== 'tbm_theme_options_nonce' && is_string($key) && strpos($key, 'tbm_') !== false && is_scalar($value)) :
+                update_option($key, sanitize_text_field(wp_unslash($value)));
             endif;
         endforeach;
         echo '<div class="alert alert-success">Options have been saved!</div>';
@@ -302,6 +311,7 @@ function tbm_theme_options()
     </style>
     <h1>Theme Options - Main site</h1>
     <form method="post" class="form">
+        <?php wp_nonce_field('tbm_theme_options_save', 'tbm_theme_options_nonce'); ?>
         <div class="row">
             <!-- <div class="col-md-6">
                 <div class="row">
@@ -474,10 +484,14 @@ function tbm_theme_options_country()
     /*
      * Save options
      */
-    if (isset($_POST) && count($_POST) > 0) :
+    if (!empty($_POST)) :
+        if (!current_user_can('edit_pages')) :
+            wp_die(esc_html__('You do not have permission to do this.'), '', array('response' => 403));
+        endif;
+        check_admin_referer('tbm_theme_options_save', 'tbm_theme_options_nonce');
         foreach ($_POST as $key => $value) :
-            if (strpos($key, 'tbm_') !== false) :
-                update_option($key, sanitize_text_field($value));
+            if ($key !== 'tbm_theme_options_nonce' && is_string($key) && strpos($key, 'tbm_') !== false && is_scalar($value)) :
+                update_option($key, sanitize_text_field(wp_unslash($value)));
             endif;
         endforeach;
         echo '<div class="alert alert-success">Options have been saved!</div>';
@@ -495,6 +509,7 @@ function tbm_theme_options_country()
     </style>
     <h1>Theme Options - Country site</h1>
     <form method="post" class="form">
+        <?php wp_nonce_field('tbm_theme_options_save', 'tbm_theme_options_nonce'); ?>
         <div class="row">
             <div class="col-md-12">
                 <div class="row">

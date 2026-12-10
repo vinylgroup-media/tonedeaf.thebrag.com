@@ -798,12 +798,16 @@ public function save_tastemaker_review(): void
         $topics = array_map('trim', explode(',', $topic));
         $keywords = implode('+', $topics);
 
-        $posts_per_page = isset($_GET['size']) ? (int)$_GET['size'] : 10;
+        $posts_per_page = isset($_GET['size']) ? max(1, min(50, (int)$_GET['size'])) : 10;
 
         $timezone = new DateTimeZone('Australia/Sydney');
 
         if (isset($_GET['after'])) :
-            $after_dt = new DateTime(date_i18n('Y-m-d H:i:s', strtotime(trim($_GET['after']))));
+            $after_ts = strtotime(trim((string)$_GET['after']));
+            if ($after_ts === false) {
+                return [];
+            }
+            $after_dt = new DateTime(date_i18n('Y-m-d H:i:s', $after_ts));
             $after_dt->setTimezone($timezone);
             $after = $after_dt->format('Y-m-d H:i:s');
         else :
@@ -811,7 +815,11 @@ public function save_tastemaker_review(): void
         endif;
 
         if (isset($_GET['before'])) :
-            $before_dt = new DateTime(date_i18n('Y-m-d H:i:s', strtotime(trim($_GET['before']))));
+            $before_ts = strtotime(trim((string)$_GET['before']));
+            if ($before_ts === false) {
+                return [];
+            }
+            $before_dt = new DateTime(date_i18n('Y-m-d H:i:s', $before_ts));
             $before_dt->setTimezone($timezone);
             $before = $before_dt->format('Y-m-d H:i:s');
         else :
@@ -820,6 +828,11 @@ public function save_tastemaker_review(): void
 
         if (is_null($after) || is_null($before)) {
             return [];
+        }
+
+        // Max date span: 31 days.
+        if (strtotime($before) - strtotime($after) > 31 * DAY_IN_SECONDS) {
+            $after = date('Y-m-d H:i:s', strtotime($before) - 31 * DAY_IN_SECONDS);
         }
 
         $return = [];

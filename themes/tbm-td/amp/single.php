@@ -22,7 +22,7 @@ $amp_post_id = $post_id = $this->get('post_id'); ?>
     if (isset($_GET['screenshot'])) {
         $pagepath = 'screenshot';
     } else if (isset($_GET['dfp_key'])) {
-        $pagepath = $_GET['dfp_key'];
+        $pagepath = substr(sanitize_text_field(wp_unslash($_GET['dfp_key'])), 0, 100);
     } else if (is_home() || is_front_page()) {
         $pagepath = 'homepage';
     } else {

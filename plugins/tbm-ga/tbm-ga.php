@@ -162,14 +162,15 @@ function tbm_ga_article_author($data): array
 function tbm_ga_articles_count($data): int|array
 {
     $return = [];
-    $from = isset($_GET['from']) ? date_i18n('Y-m-d', strtotime('-1 day', strtotime(trim($_GET['from'])))) : NULL;
-    $to = isset($_GET['to']) ? date_i18n('Y-m-d', strtotime('+1 day', strtotime(trim($_GET['to'])))) : NULL;
-
-    $query_author = isset($_GET['author']) ? trim($_GET['author']) : NULL;
-
-    if (is_null($from) || is_null($to)) {
+    if (!isset($_GET['from']) || !isset($_GET['to'])) {
         return $return;
     }
+    $range = tbm_ga_clamp_range($_GET['from'], $_GET['to']);
+    if (is_null($range)) {
+        return $return;
+    }
+    $from = date_i18n('Y-m-d', strtotime('-1 day', $range[0]));
+    $to = date_i18n('Y-m-d', strtotime('+1 day', $range[1]));
 
     $posts = new WP_Query([
         'date_query' => [
@@ -180,13 +181,12 @@ function tbm_ga_articles_count($data): int|array
         ],
         'post_type' => ['post', 'photo_gallery'],
         'post_status' => 'publish',
-        'posts_per_page' => -1
+        'posts_per_page' => 1,
+        'fields' => 'ids',
     ]);
 
-    global $post;
-
-    if ($posts->have_posts()) {
-        return $posts->post_count;
+    if ($posts->found_posts > 0) {
+        return (int) $posts->found_posts;
     }
 
     return $return;

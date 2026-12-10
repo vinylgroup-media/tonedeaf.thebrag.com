@@ -1253,7 +1253,7 @@ function feed_limit_ppp($query)
 {
     if ($query->is_feed('rss2') && isset($_GET['size']) && '' != (int)$_GET['size']) {
         add_filter('option_posts_per_rss', function () {
-            return (int)$_GET['size'];
+            return max(1, min(50, (int)$_GET['size']));
         });
     }
 }
@@ -2112,16 +2112,42 @@ add_action('wp_ajax_nopriv_tbm_set_cookie', 'ajax_tbm_set_cookie');
 add_action('wp_ajax_tbm_set_cookie', 'ajax_tbm_set_cookie');
 function ajax_tbm_set_cookie()
 {
-    $data = isset($_POST) ? $_POST : [];
+    $data = [];
+    foreach (['key', 'value', 'duration'] as $field) {
+        if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+            $data[$field] = sanitize_text_field(wp_unslash((string) $_POST[$field]));
+        }
+    }
     tbm_set_cookie($data);
     wp_die();
 }
 
+function tbm_allowed_cookie_names()
+{
+    return ['tbm_v', 'tbm_v_2', 'tbm_v_3', 'tbm_sm_seen'];
+}
+
 function tbm_set_cookie($data)
 {
-    if (!empty($data) && isset($data['key']) && isset($data['value']) && isset($data['duration'])):
-        setcookie($data['key'], $data['value'], time() + (int)$data['duration'], '/', $_SERVER['HTTP_HOST']);
-    endif;
+    if (empty($data) || !isset($data['key'], $data['value'], $data['duration']) || !is_scalar($data['key']) || !is_scalar($data['value']) || !is_scalar($data['duration'])) {
+        return;
+    }
+    $key = (string) $data['key'];
+    if (!in_array($key, tbm_allowed_cookie_names(), true)) {
+        return;
+    }
+    $value = substr(preg_replace('/[^A-Za-z0-9_\-\.]/', '', (string) $data['value']), 0, 100);
+    $duration = max(0, min((int) $data['duration'], YEAR_IN_SECONDS));
+    if ($duration === 0) {
+        return;
+    }
+    setcookie($key, $value, [
+        'expires' => time() + $duration,
+        'path' => '/',
+        'secure' => is_ssl(),
+        'httponly' => false, // read by client-side JS (tbm_v, tbm_sm_seen)
+        'samesite' => 'Lax',
+    ]);
 }
 
 function render_ad_tag($tag, $slot_no = 1)

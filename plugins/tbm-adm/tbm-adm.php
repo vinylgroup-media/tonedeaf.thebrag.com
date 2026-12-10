@@ -323,7 +323,7 @@ class TBMAds
             }
 
             if (isset($pagepath)) {
-                $html .= 'googletag.pubads().setTargeting("pagepath", ["' . $pagepath . '"]);';
+                $html .= 'googletag.pubads().setTargeting("pagepath", ["' . esc_js($pagepath) . '"]);';
             }
 
             $html .= '</script>';
