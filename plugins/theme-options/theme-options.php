@@ -577,29 +577,6 @@ function tbm_theme_options_country()
 <?php
 }
 
-/*
- * API to update theme options remotely from thebrag.com WP
- */
-function tbm_update_theme_options_remote_func($data)
-{
-    if ('cacU1r_3wUpusw9cadltIratL8+glt*s' == $_POST['auth_key']) :
-        $data = $_POST['data'];
-        if (is_array($data) && count($data) > 0) :
-            foreach ($data as $key => $value) :
-                if (strpos($key, 'tbm_') !== false) :
-                    update_option($key, sanitize_text_field($value));
-                endif;
-            endforeach;
-        endif;
-    endif;
-}
-add_action('rest_api_init', function () {
-    register_rest_route('api/v1', '/update_theme_options', array(
-        'methods' => 'POST',
-        'callback' => 'tbm_update_theme_options_remote_func',
-    ));
-});
-
 
 /*
 * Apple News
